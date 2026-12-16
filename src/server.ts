@@ -1,5 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { timingSafeEqual } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import {
   CardNotFoundError,
   CardService,
@@ -10,7 +12,7 @@ import {
 } from "./domain/cards.js";
 
 const port = Number(process.env.PORT ?? 3000);
-const host = process.env.HOST ?? "127.0.0.1";
+const host = process.env.HOST ?? "0.0.0.0";
 const apiKey = process.env.JAGXPAY_API_KEY;
 const isProduction = process.env.NODE_ENV === "production";
 
@@ -22,6 +24,7 @@ if (!apiKey || (isProduction && apiKey === "local-jagx-pay-dev-key")) {
 }
 
 const cards = new CardService();
+const dashboardPath = resolve(process.cwd(), "public/index.html");
 
 function send(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, {
@@ -65,6 +68,22 @@ function authenticated(req: IncomingMessage): boolean {
 const server = createServer(async (req, res) => {
   const method = req.method ?? "GET";
   const pathname = new URL(req.url ?? "/", "http://localhost").pathname;
+
+  if (method === "GET" && (pathname === "/" || pathname === "/dashboard")) {
+    try {
+      const html = await readFile(dashboardPath);
+      res.writeHead(200, {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "content-security-policy": "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:",
+      });
+      return res.end(html);
+    } catch {
+      return send(res, 503, { error: "DASHBOARD_UNAVAILABLE", message: "Dashboard file is not installed" });
+    }
+  }
 
   if (method === "GET" && pathname === "/health") {
     return send(res, 200, { ok: true, service: "JagX Pay Card API", environment: "sandbox" });
@@ -112,7 +131,7 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(port, host, () => {
-  console.log(`JagX Pay sandbox card API listening on http://${host}:${port}`);
+  console.log(`JagX Pay sandbox dashboard and API listening on http://${host}:${port}`);
 });
 
 function shutdown(): void {

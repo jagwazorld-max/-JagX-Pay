@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { timingSafeEqual } from "node:crypto";
 import {
   CardNotFoundError,
   CardService,
@@ -57,17 +58,9 @@ function authenticated(req: IncomingMessage): boolean {
   const header = req.headers.authorization;
   if (!header?.startsWith("Bearer ")) return false;
   const supplied = Buffer.from(header.slice(7));
-  const expected = Buffer.from(apiKey!);
-  // Constant-time comparison only when lengths match.
-  return supplied.length === expected.length && (awaitSafeCompare(supplied, expected));
+  const expected = Buffer.from(apiKey);
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
-
-function awaitSafeCompare(a: Buffer, b: Buffer): boolean {
-  // timingSafeEqual throws on unequal lengths; length is checked above.
-  return requireTimingSafeEqual(a, b);
-}
-
-import { timingSafeEqual as requireTimingSafeEqual } from "node:crypto";
 
 const server = createServer(async (req, res) => {
   const method = req.method ?? "GET";

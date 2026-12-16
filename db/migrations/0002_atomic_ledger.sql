@@ -50,7 +50,6 @@ ALTER TABLE ledger_entries
 ALTER TABLE ledger_transactions
   ADD COLUMN request_hash TEXT;
 
--- Every existing transaction predates the controlled posting API.
 UPDATE ledger_transactions
 SET request_hash = encode(digest(id::text, 'sha256'), 'hex')
 WHERE request_hash IS NULL;
@@ -61,15 +60,19 @@ ALTER TABLE ledger_transactions
 CREATE INDEX ledger_transactions_status_created_idx
   ON ledger_transactions(status, created_at DESC);
 
--- A balance is derived from immutable entries; it is never a mutable balance column.
-CREATE VIEW ledger_account_balances AS
+-- Signed balance is derived from posted entries only, never stored as a mutable value.
+CREATE OR REPLACE VIEW ledger_account_balances AS
 SELECT
   a.id AS account_id,
   a.customer_id,
   a.account_kind,
   a.currency,
   COALESCE(SUM(
-    CASE e.direction WHEN 'credit' THEN e.amount_minor ELSE -e.amount_minor END
+    CASE
+      WHEN t.id IS NULL THEN 0
+      WHEN e.direction = 'credit' THEN e.amount_minor
+      ELSE -e.amount_minor
+    END
   ), 0)::BIGINT AS balance_minor
 FROM ledger_accounts a
 LEFT JOIN ledger_entries e ON e.account_id = a.id
@@ -79,7 +82,6 @@ GROUP BY a.id, a.customer_id, a.account_kind, a.currency;
 
 -- Post a complete transaction atomically. Input entries:
 -- [{"account_id":"uuid","direction":"debit|credit","amount_minor":100}]
--- The caller must use a unique idempotency key and unique reference.
 CREATE OR REPLACE FUNCTION post_ledger_transaction(
   p_idempotency_key TEXT,
   p_reference TEXT,
@@ -129,7 +131,6 @@ BEGIN
     RAISE EXCEPTION 'Ledger entries must contain at least two lines and balance exactly' USING ERRCODE = '23514';
   END IF;
 
-  -- Validate every line and its target account before writing anything.
   FOR v_entry IN SELECT value FROM jsonb_array_elements(p_entries)
   LOOP
     BEGIN

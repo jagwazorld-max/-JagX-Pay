@@ -61,7 +61,7 @@ function authenticated(req: IncomingMessage): boolean {
   const header = req.headers.authorization;
   if (!header?.startsWith("Bearer ")) return false;
   const supplied = Buffer.from(header.slice(7));
-  const expected = Buffer.from(apiKey);
+  const expected = Buffer.from(apiKey!);
   return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
 

@@ -90,7 +90,9 @@ CREATE OR REPLACE FUNCTION post_ledger_transaction(
   p_entries JSONB
 ) RETURNS UUID
 LANGUAGE plpgsql
-AS $$
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $
 DECLARE
   v_transaction_id UUID;
   v_hash TEXT;
@@ -141,7 +143,65 @@ BEGIN
       RAISE EXCEPTION 'Malformed ledger entry' USING ERRCODE = '22023';
     END;
 
-    IF v_amount <= 0 THEN
+    IF (v_entry->>'amount_minor') !~ '^[1-9][0-9]*
+
+    PERFORM 1 FROM ledger_accounts
+    WHERE id = v_account_id
+      AND currency = p_currency
+      AND status = 'active'
+    FOR UPDATE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Ledger account is missing, inactive, or has a different currency' USING ERRCODE = '23503';
+    END IF;
+  END LOOP;
+
+  v_hash := encode(digest(jsonb_build_object(
+    'reference', p_reference,
+    'description', p_description,
+    'currency', p_currency,
+    'entries', p_entries
+  )::text, 'sha256'), 'hex');
+
+  INSERT INTO ledger_transactions
+    (idempotency_key, reference, description, status, currency, request_hash)
+  VALUES
+    (p_idempotency_key, p_reference, p_description, 'pending', p_currency, v_hash)
+  ON CONFLICT (idempotency_key) DO NOTHING
+  RETURNING id INTO v_transaction_id;
+
+  IF v_transaction_id IS NULL THEN
+    SELECT id, request_hash INTO v_transaction_id, v_existing_hash
+    FROM ledger_transactions
+    WHERE idempotency_key = p_idempotency_key
+    FOR UPDATE;
+
+    IF v_existing_hash <> v_hash THEN
+      RAISE EXCEPTION 'Idempotency key was already used with a different request' USING ERRCODE = '23505';
+    END IF;
+    RETURN v_transaction_id;
+  END IF;
+
+  INSERT INTO ledger_entries (transaction_id, account_id, direction, amount_minor, currency)
+  SELECT v_transaction_id,
+         (e->>'account_id')::UUID,
+         (e->>'direction')::jagx_entry_direction,
+         (e->>'amount_minor')::BIGINT,
+         p_currency
+  FROM jsonb_array_elements(p_entries) AS e;
+
+  UPDATE ledger_transactions
+  SET status = 'posted', posted_at = now()
+  WHERE id = v_transaction_id;
+
+  RETURN v_transaction_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION post_ledger_transaction(TEXT, TEXT, TEXT, CHAR, JSONB) FROM PUBLIC;
+
+COMMENT ON FUNCTION post_ledger_transaction(TEXT, TEXT, TEXT, CHAR, JSONB) IS
+  'SECURITY DEFINER posting entry point; grant EXECUTE only to the trusted application database role.';
+ OR v_amount <= 0 THEN
       RAISE EXCEPTION 'Ledger amounts must be positive integer minor units' USING ERRCODE = '22023';
     END IF;
 

@@ -13,7 +13,7 @@ JagX Pay is being built in stages: wallet and ledger foundations, issuer-partner
 - PostgreSQL schema proposal for users, card references, ledger accounts, ledger entries, and audit events.
 - No storage or generation of real PAN, CVV, PIN, or track data.
 
-## Run locally
+## Dashboard\n\nThe responsive sandbox card console is served at `/` or `/dashboard` by the API process. Enter the server's `JAGXPAY_API_KEY` in the page to connect. The key is held only in page memory and is not persisted by the browser. The dashboard is sandbox-only.\n\n## Run locally
 
 Requires Node.js 20+.
 
@@ -26,7 +26,7 @@ npm run dev
 The development API key in `.env.example` is for local testing only. Set a long random `JAGXPAY_API_KEY` before running outside localhost. The server refuses to start in production without an explicitly configured key.
 
 ```bash
-curl http://localhost:3000/health
+Open http://localhost:3000/ in your browser for the card console.\n\ncurl http://localhost:3000/health
 curl -H "Authorization: Bearer local-jagx-pay-dev-key" http://localhost:3000/v1/cards
 ```
 

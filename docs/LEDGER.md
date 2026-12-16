@@ -1,0 +1,30 @@
+# JagX Pay ledger foundation
+
+This is a database foundation, not a live wallet or a payment rail.
+
+## Apply order
+
+1. Review and apply `db/schema.sql` to a disposable PostgreSQL database.
+2. Review and apply `db/migrations/0002_atomic_ledger.sql`.
+3. Confirm the migration and the tests in a non-production environment before considering any deployment.
+
+The migration creates a separate ledger-account layer and links each existing wallet to its customer-wallet ledger account. It also creates a derived balance view and a single database function for balanced postings.
+
+## Posting contract
+
+Call `post_ledger_transaction` inside a database session with:
+- a stable idempotency key (8–160 characters),
+- a unique business reference,
+- a description,
+- currency `NGN`,
+- at least two entry lines.
+
+Every line must contain an existing active ledger account, a direction (`debit` or `credit`), and a positive integer amount in kobo. Debits must equal credits exactly. The function writes the transaction and entries and marks it posted in one PostgreSQL transaction. A retry with the same idempotency key and same request returns the original transaction; reusing the key for a different payload is rejected.
+
+## Important limits
+
+- Balances are derived from posted ledger entries; they are not independently mutable.
+- The migration does not create a public transfer endpoint, top-up flow, payout flow, overdraft policy, reversal workflow, reconciliation job, or issuer integration.
+- Provisioning operational/system ledger accounts requires an approved accounting design.
+- Database roles must restrict direct writes to ledger tables and grant posting through the controlled function only. This migration does not configure production roles or row-level security.
+- No real customer funds should be accepted or moved until independent accounting, security, legal and regulatory reviews are complete.

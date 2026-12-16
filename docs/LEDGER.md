@@ -26,5 +26,5 @@ Every line must contain an existing active ledger account, a direction (`debit` 
 - Balances are derived from posted ledger entries; they are not independently mutable.
 - The migration does not create a public transfer endpoint, top-up flow, payout flow, overdraft policy, reversal workflow, reconciliation job, or issuer integration.
 - Provisioning operational/system ledger accounts requires an approved accounting design.
-- Database roles must restrict direct writes to ledger tables and grant posting through the controlled function only. This migration does not configure production roles or row-level security.
+- The posting function is `SECURITY DEFINER`, has a fixed search path, and revokes execution from `PUBLIC`. A database administrator must grant `EXECUTE` only to the trusted application role and restrict direct table writes. This migration does not configure production roles or row-level security.
 - No real customer funds should be accepted or moved until independent accounting, security, legal and regulatory reviews are complete.

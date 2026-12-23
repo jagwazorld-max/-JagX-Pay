@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { LedgerValidationError, validateLedgerPosting, type LedgerPostingInput } from "./domain/ledger.js";
 import {
   CardNotFoundError,
   CardService,

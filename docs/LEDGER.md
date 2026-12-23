@@ -28,3 +28,14 @@ Every line must contain an existing active ledger account, a direction (`debit` 
 - Provisioning operational/system ledger accounts requires an approved accounting design.
 - The posting function is `SECURITY DEFINER`, has a fixed search path, and revokes execution from `PUBLIC`. A database administrator must grant `EXECUTE` only to the trusted application role and restrict direct table writes. This migration does not configure production roles or row-level security.
 - No real customer funds should be accepted or moved until independent accounting, security, legal and regulatory reviews are complete.
+
+## Application storage boundary
+
+The TypeScript contract in `src/domain/ledger-repository.ts` defines the persistence boundary:
+
+- `post(input)` must return only after an atomic database commit and must preserve database-enforced idempotency.
+- `getAccountBalance(accountId)` reads the derived balance; it must never update a cached balance as the source of truth.
+- Amounts remain integer-kobo decimal strings across the application boundary to avoid JavaScript floating-point precision loss.
+- Repository implementations must map missing/inactive accounts, reference conflicts, idempotency conflicts, and storage failures to the declared repository error codes.
+
+This is an interface only. No PostgreSQL driver, connection string, repository implementation, or database has been configured. The API currently exposes validation only; it does not call this repository or post ledger entries.

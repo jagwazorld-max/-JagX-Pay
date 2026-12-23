@@ -51,7 +51,7 @@ describe("PostgresLedgerRepository adapter", () => {
 
   it("returns the derived account balance as a decimal string", async () => {
     const db = new FakeExecutor([[
-      { account_id: "11111111-1111-4111-8111-111111111111", currency: "NGN", balance_minor: "9007199254740993" },
+      { account_id: "11111111-1111-4111-8111-111111111111", currency: "NGN", balance_minor: "9007199254740993", as_of: "2026-12-23T12:00:00.000Z" },
     ]]);
     const repository = new PostgresLedgerRepository(db);
     const result = await repository.getAccountBalance("11111111-1111-4111-8111-111111111111");

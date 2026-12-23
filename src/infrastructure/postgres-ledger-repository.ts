@@ -1,10 +1,10 @@
-import type { LedgerPostingInput } from "./ledger.js";
+import type { LedgerPostingInput } from "../domain/ledger.js";
 import {
   LedgerRepositoryError,
   type LedgerAccountBalance,
   type LedgerRepository,
   type PostedLedgerTransaction,
-} from "./ledger-repository.js";
+} from "../domain/ledger-repository.js";
 
 /** Minimal pg-compatible query surface; no driver is coupled to the domain. */
 export interface SqlQueryResult<Row> {

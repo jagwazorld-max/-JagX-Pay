@@ -20,7 +20,7 @@ function boundedInteger(
   label: string,
 ): number {
   if (raw === undefined || raw.trim() === "") return fallback;
-  if (!/^\\d+$/.test(raw.trim())) {
+  if (!/^\d+$/.test(raw.trim())) {
     throw new DatabaseConfigError(`${label} must be an integer between ${minimum} and ${maximum}`);
   }
   const value = Number(raw);

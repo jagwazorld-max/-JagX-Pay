@@ -44,4 +44,12 @@ This is an interface only. No PostgreSQL driver, connection string, repository i
 
 `src/infrastructure/postgres-ledger-repository.ts` implements the repository contract against a small parameterized SQL executor interface compatible with common PostgreSQL clients. It invokes only the controlled `post_ledger_transaction` function for writes and reads balances from `ledger_account_balances`. It does not write directly to ledger tables or introduce a database-driver dependency.
 
-The adapter tests use a fake SQL executor. They verify query routing, decimal-string balance handling, missing balance behavior, and safe error mapping. These tests do not prove that the SQL migration runs successfully on PostgreSQL. Before integration, run both schema files against a disposable dedicated database, review the migration, and test concurrent idempotent requests and rollback behavior.
+The adapter tests use a fake SQL executor. They verify query routing, decimal-string balance handling, missing balance behavior, and safe error mapping. These tests do not prove that the SQL migration runs successfully on PostgreSQL.
+
+## Optional connection configuration
+
+`src/infrastructure/database-config.ts` validates an optional `JAGXPAY_DATABASE_URL` without opening a network connection. It accepts PostgreSQL URLs only, requires `sslmode=require` or `sslmode=verify-full`, and bounds the future pool size and connection timeout. It never logs or returns the URL in error messages.
+
+The connection URL remains unset in `.env.example`. The application does not load a PostgreSQL driver, create a pool, connect to a database, or invoke the ledger repository. Do not add a real URL until a dedicated JagX Pay database has been approved and the schema has been reviewed.
+
+The test command includes both domain and infrastructure test files. These tests check TypeScript behavior only; they do not prove that the SQL migration runs successfully on PostgreSQL. Before integration, run both schema files against a disposable dedicated database, review the migration, and test concurrent idempotent requests and rollback behavior.

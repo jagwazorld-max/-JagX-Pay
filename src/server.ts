@@ -97,7 +97,27 @@ const server = createServer(async (req, res) => {
   }
 
   try {
-    if (method === "POST" && pathname === "/v1/ledger/validate") {\n      const body = await readJson(req);\n      const posting = validateLedgerPosting(body as unknown as LedgerPostingInput);\n      const totalMinor = posting.entries\n        .filter((entry) => entry.direction === "debit")\n        .reduce((total, entry) => total + BigInt(entry.amount_minor), 0n);\n      return send(res, 200, {\n        data: {\n          valid: true,\n          reference: posting.reference,\n          currency: posting.currency,\n          total_minor: totalMinor.toString(),\n          entry_count: posting.entries.length,\n          entries: posting.entries,\n        },\n        environment: "sandbox",\n        note: "Validation only. No ledger transaction was created and no funds were moved.",\n      });\n    }\n\n    if (method === "GET" && pathname === "/v1/cards") {
+    if (method === "POST" && pathname === "/v1/ledger/validate") {
+      const body = await readJson(req);
+      const posting = validateLedgerPosting(body as unknown as LedgerPostingInput);
+      const totalMinor = posting.entries
+        .filter((entry) => entry.direction === "debit")
+        .reduce((total, entry) => total + BigInt(entry.amount_minor), 0n);
+      return send(res, 200, {
+        data: {
+          valid: true,
+          reference: posting.reference,
+          currency: posting.currency,
+          total_minor: totalMinor.toString(),
+          entry_count: posting.entries.length,
+          entries: posting.entries,
+        },
+        environment: "sandbox",
+        note: "Validation only. No ledger transaction was created and no funds were moved.",
+      });
+    }
+
+    if (method === "GET" && pathname === "/v1/cards") {
       return send(res, 200, { data: cards.list(), environment: "sandbox" });
     }
 
@@ -120,7 +140,10 @@ const server = createServer(async (req, res) => {
 
     return send(res, 404, { error: "NOT_FOUND", message: "Route not found" });
   } catch (error) {
-    if (error instanceof LedgerValidationError) {\n      return send(res, 400, { error: "LEDGER_VALIDATION_ERROR", message: error.message });\n    }\n    if (error instanceof CardValidationError) {
+    if (error instanceof LedgerValidationError) {
+      return send(res, 400, { error: "LEDGER_VALIDATION_ERROR", message: error.message });
+    }
+    if (error instanceof CardValidationError) {
       return send(res, 400, { error: "VALIDATION_ERROR", message: error.message });
     }
     if (error instanceof CardNotFoundError) {

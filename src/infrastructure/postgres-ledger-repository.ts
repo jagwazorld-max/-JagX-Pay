@@ -32,6 +32,7 @@ interface BalanceRow {
   account_id: string;
   currency: string;
   balance_minor: string | number | bigint;
+  as_of: Date | string;
 }
 
 function asPostedTransaction(row: TransactionRow): PostedLedgerTransaction {
@@ -107,7 +108,7 @@ export class PostgresLedgerRepository implements LedgerRepository {
   async getAccountBalance(accountId: string): Promise<LedgerAccountBalance | null> {
     try {
       const result = await this.db.query<BalanceRow>(
-        `SELECT account_id, currency, balance_minor::text AS balance_minor
+        `SELECT account_id, currency, balance_minor::text AS balance_minor, now() AS as_of
          FROM ledger_account_balances WHERE account_id = $1`,
         [accountId],
       );
@@ -120,7 +121,7 @@ export class PostgresLedgerRepository implements LedgerRepository {
         account_id: row.account_id,
         currency: "NGN",
         balance_minor: String(row.balance_minor),
-        as_of: new Date().toISOString(),
+        as_of: row.as_of instanceof Date ? row.as_of.toISOString() : new Date(row.as_of).toISOString(),
       };
     } catch (error) {
       if (error instanceof LedgerRepositoryError) throw error;

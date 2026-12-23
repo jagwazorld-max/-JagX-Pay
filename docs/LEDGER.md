@@ -39,3 +39,9 @@ The TypeScript contract in `src/domain/ledger-repository.ts` defines the persist
 - Repository implementations must map missing/inactive accounts, reference conflicts, idempotency conflicts, and storage failures to the declared repository error codes.
 
 This is an interface only. No PostgreSQL driver, connection string, repository implementation, or database has been configured. The API currently exposes validation only; it does not call this repository or post ledger entries.
+
+## PostgreSQL adapter
+
+`src/infrastructure/postgres-ledger-repository.ts` implements the repository contract against a small parameterized SQL executor interface compatible with common PostgreSQL clients. It invokes only the controlled `post_ledger_transaction` function for writes and reads balances from `ledger_account_balances`. It does not write directly to ledger tables or introduce a database-driver dependency.
+
+The adapter tests use a fake SQL executor. They verify query routing, decimal-string balance handling, missing balance behavior, and safe error mapping. These tests do not prove that the SQL migration runs successfully on PostgreSQL. Before integration, run both schema files against a disposable dedicated database, review the migration, and test concurrent idempotent requests and rollback behavior.

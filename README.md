@@ -61,11 +61,11 @@ curl -X PATCH http://localhost:3000/v1/cards/CARD_ID/status \
 | Method | Route | Purpose |
 |---|---|---|
 | GET | `/health` | Liveness check |
-| GET | `/v1/cards` | List sandbox cards |
+| POST | `/v1/ledger/validate` | Validate a balanced NGN ledger posting (no funds moved) |\n| GET | `/v1/cards` | List sandbox cards |
 | POST | `/v1/cards` | Create a sandbox card reference |
 | PATCH | `/v1/cards/:id/status` | Freeze or unfreeze a sandbox card |
 
-All `/v1/*` routes require a bearer API key. Card creation is explicitly sandbox-only.
+All `/v1/*` routes require a bearer API key. Card creation is explicitly sandbox-only. The ledger validation route checks posting structure and balance only; it does not write to PostgreSQL or move money.
 
 ## Database
 
